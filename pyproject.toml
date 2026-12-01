@@ -14,7 +14,8 @@ dependencies = [
 [project.scripts]
 live-cognitive = "cognitive_test_exp.live_cognitive:main"
 plot-cognitive = "cognitive_test_exp.plot_cognitive:main"
-cognitive-battery = "cognitive_test_exp.cognitive_battery:main"
+cognitive-battery = "cognitive_test_exp.cognitive_battery.app:main"
+merge-battery = "cognitive_test_exp.cognitive_battery.app:merge_main"
 muse-battery = "cognitive_test_exp.battery:main"
 
 [build-system]
