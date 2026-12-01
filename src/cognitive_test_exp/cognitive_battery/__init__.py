@@ -49,3 +49,8 @@ PACKAGE LAYOUT
                  team results file, saved test order
     app.py       Battery: participant setup, test order, running the tests; main()
 """
+
+# also available as cognitive_test_exp.cognitive_battery:main (old entry point in pyproject.toml)
+from .app import main, merge_main  # noqa: E402
+
+__all__ = ["main", "merge_main"]
