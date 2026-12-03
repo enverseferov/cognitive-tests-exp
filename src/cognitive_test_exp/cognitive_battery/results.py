@@ -9,6 +9,7 @@ from datetime import datetime
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font
 
+from ..filenames import session_file_stem
 from . import config
 from .tasks import TEST_CLASSES
 
@@ -17,7 +18,11 @@ SHEETS = {
     "Summary": config.SUMMARY_BASE_COLUMNS + [c for t in TEST_CLASSES for c in t.summary_columns],
     **{t.name: config.COMMON_COLUMNS + t.columns for t in TEST_CLASSES},
 }
-PARTICIPANT_FILE_RE = re.compile(r"^P(\d+)_(control|experiment)_(\d{8}_\d{6})\.xlsx$")
+# cognitive_<group>_battery_<YYYYMMDD>_<HHMMSS>_P<number>.xlsx  (current name)
+PARTICIPANT_FILE_RE = re.compile(
+    r"^cognitive_(?P<group>control|experiment)_battery_(?P<stamp>\d{8}_\d{6})_P(?P<pid>\d+)\.xlsx$")
+# P<number>_<group>_<YYYYMMDD>_<HHMMSS>.xlsx  (old name, still read when the team file is rebuilt)
+OLD_PARTICIPANT_FILE_RE = re.compile(r"^P(?P<pid>\d+)_(?P<group>control|experiment)_(?P<stamp>\d{8}_\d{6})\.xlsx$")
 
 
 # =============================================================================
@@ -66,9 +71,9 @@ def participant_files(data_dir=None):
     data_dir = data_dir or config.DATA_DIR
     found = []
     for fname in os.listdir(data_dir) if os.path.isdir(data_dir) else []:
-        m = PARTICIPANT_FILE_RE.match(fname)
+        m = PARTICIPANT_FILE_RE.match(fname) or OLD_PARTICIPANT_FILE_RE.match(fname)
         if m:
-            found.append((m.group(3), int(m.group(1)), os.path.join(data_dir, fname)))
+            found.append((m["stamp"], int(m["pid"]), os.path.join(data_dir, fname)))
     return [(pid, path) for _, pid, path in sorted(found)]
 
 
@@ -164,7 +169,8 @@ class ResultsWriter:
         now = datetime.now()
         self.session_start = now.strftime("%Y-%m-%d %H:%M")
         os.makedirs(config.DATA_DIR, exist_ok=True)
-        self.path = os.path.join(config.DATA_DIR, f"P{participant}_{group}_{now:%Y%m%d_%H%M%S}.xlsx")
+        stem = session_file_stem("battery", group, participant, now)
+        self.path = os.path.join(config.DATA_DIR, stem + ".xlsx")
         self.timing_path = self.path[:-len(".xlsx")] + "_timing.csv"
 
     def record(self, sheet, trial, **values):

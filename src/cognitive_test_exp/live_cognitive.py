@@ -1,16 +1,18 @@
 """Live cognitive load plot from Muse (concentration and workload only).
 
 Usage (in the activated environment):
-    uv run live-cognitive                 # plot; starts the Muse stream itself if it is not running
-    uv run live-cognitive --record        # + raw Muse recording to data/muse_<date_time>.txt
-    uv run live-cognitive --label before  # label (shown on the plot and used in file names)
+    uv run live-cognitive --label control --participant 6            # plot; starts the Muse stream itself
+    uv run live-cognitive --label experiment --participant 6 --record  # + raw recording data/muse_<date_time>.txt
+
+    --label        control / experiment (shown on the plot and used in file names)
+    --participant  participant number (used in file names)
 
 While running:
     space  — add a marker (e.g. start/end of a test)
     close the window or press Ctrl+C — stop
 
-Results are saved to data/cognitive_<label>_<date_time>.csv (one value per second)
-and figures/cognitive_<label>_<date_time>.png (final plot).
+Results are saved to data/cognitive_<label>_eeg_<date>_<time>_P<participant>.csv (one value per second)
+and figures/cognitive_<label>_eeg_<date>_<time>_P<participant>.png (final plot).
 
 Metrics are computed over a 4-second signal window (with ~2 s delay), using only the
 forehead electrodes AF7/AF8 (the most reliable ones on Muse). Segments without contact
@@ -34,6 +36,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.animation import FuncAnimation
 from scipy.signal import butter, iirnotch, sosfiltfilt, tf2sos, welch
+
+from cognitive_test_exp.filenames import GROUPS, session_file_stem
 
 # project root: data and figures are always saved to <project>/data and <project>/figures
 ROOT = Path(__file__).resolve().parents[2]
@@ -73,14 +77,17 @@ def find_stream(stype, timeout):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--record", action="store_true", help="также писать сырую запись Muse в data/ / also save the raw Muse recording to data/")
-    ap.add_argument("--label", default="", help="подпись записи (на графике), например before или after / recording label (on the plot), e.g. before or after")
+    ap.add_argument("--label", required=True, choices=GROUPS, help="группа: control или experiment (на графике и в имени файла) / group: control or experiment (on the plot and in the file name)")
+    ap.add_argument("--participant", required=True, type=int, help="номер участника (в имени файла) / participant number (in the file name)")
     ap.add_argument("--address", default=MUSE_ADDRESS)
     args = ap.parse_args()
 
     from mne_lsl.lsl import StreamInlet
 
-    stamp = f"{datetime.now():%Y%m%d_%H%M%S}"
-    name = f"cognitive_{args.label + '_' if args.label else ''}{stamp}"
+    now = datetime.now()
+    stamp = f"{now:%Y%m%d_%H%M%S}"
+    name = session_file_stem("eeg", args.label, args.participant, now)
+    plot_label = f"{args.label} P{args.participant}"
     DATA_DIR.mkdir(exist_ok=True)
     FIG_DIR.mkdir(exist_ok=True)
 
@@ -134,7 +141,7 @@ def main():
 
     # plot window ---
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(11, 6.5), sharex=True)
-    fig.canvas.manager.set_window_title(f"Cognitive load {args.label}")
+    fig.canvas.manager.set_window_title(f"Cognitive load {plot_label}")
     l1r, = ax1.plot([], [], color="#d1495b", alpha=0.25, lw=0.8)
     l1, = ax1.plot([], [], color="#d1495b", lw=2.2)
     l2r, = ax2.plot([], [], color="#edae49", alpha=0.3, lw=0.8)
@@ -225,7 +232,7 @@ def main():
         cur_e = f"{se[-1]:.2f}" if not np.isnan(se[-1]) else "—"
         cur_l = f"{sl[-1]:.2f}" if not np.isnan(sl[-1]) else "—"
         warn = "  ⚠ movement" if moving else ("" if engs else "  ⚠ no forehead contact")
-        title.set_text(f"{args.label}  {tm:5.0f} s   concentration {cur_e}   workload {cur_l}\n"
+        title.set_text(f"{plot_label}  {tm:5.0f} s   concentration {cur_e}   workload {cur_l}\n"
                        f"contact  {contact}{warn}")
 
     ani = FuncAnimation(fig, update, interval=1000, cache_frame_data=False)  # noqa: F841
