@@ -113,13 +113,14 @@ class Screen:
                     return options[e.key]
             self.clock.tick(60)
 
-    def text_input(self, prompt, max_len=12):
-        """Let the user type digits; ENTER confirms, BACKSPACE deletes."""
+    def text_input(self, prompt, max_len=12, prompt_offset=80):
+        """Let the user type digits; ENTER confirms, BACKSPACE deletes.
+        prompt_offset = how far above the centre the prompt is drawn (bigger for long prompts)."""
         text = ""
         pygame.event.clear()
         while True:
             self.clear()
-            self.draw_text(prompt, 32, y=self.H // 2 - 80)
+            self.draw_text(prompt, 32, y=self.H // 2 - prompt_offset)
             self.draw_text(text + "_", 52, YELLOW, y=self.H // 2 + 20)
             self.draw_text("Press ENTER to confirm", 24, GREY, y=self.H - 60)
             self.flip()

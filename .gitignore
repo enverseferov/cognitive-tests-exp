@@ -20,5 +20,4 @@ venv/
 
 # Participant recordings (kept locally, not in git)
 data/
-COMMANDS.md
 figures/
