@@ -156,11 +156,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("files", nargs="+", type=Path, help="1 запись или 2 (до и после) / 1 recording or 2 (before and after)")
     ap.add_argument("--skip", type=float, default=30, help="отбросить первые N секунд (стабилизация), по умолчанию 30 / drop the first N seconds (settling), default 30")
-    ap.add_argument("--labels", nargs="+", help="подписи для графиков, по умолчанию before и after / plot labels, default before and after")
+    ap.add_argument("--labels", nargs="+", help="подписи для графиков, по умолчанию control и after / plot labels, default control and after")
     ap.add_argument("--no-show", action="store_true", help="не открывать окна / do not open plot windows")
     args = ap.parse_args()
 
-    labels = args.labels or (["before", "after"] if len(args.files) == 2 else [f.stem for f in args.files])
+    labels = args.labels or (["control", "after"] if len(args.files) == 2 else [f.stem for f in args.files])
     outdir = FIG_DIR
     outdir.mkdir(exist_ok=True)
 
