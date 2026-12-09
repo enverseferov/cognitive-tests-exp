@@ -50,22 +50,68 @@ class MazeTest(CognitiveTest):
     # ------------------------------------------------------------------ maze logic
     @staticmethod
     def generate(n):
-        """Random maze (depth-first 'recursive backtracker'). Returns {cell: set of open sides}."""
-        maze = {(r, c): set() for r in range(n) for c in range(n)}
-        stack, visited = [(0, 0)], {(0, 0)}
-        while stack:
-            r, c = stack[-1]
-            options = [(d, (r + dr, c + dc)) for d, (dr, dc) in DIRS.items()
-                       if (r + dr, c + dc) in maze and (r + dr, c + dc) not in visited]
-            if options:
-                d, nxt = random.choice(options)
+        """Random maze with branching paths, dead ends and more than one route to the goal.
+        Returns {cell: set of open sides}. Mazes whose solution is too direct are rejected."""
+        for _ in range(500):
+            maze = {(r, c): set() for r in range(n) for c in range(n)}
+            cells, visited = [(0, 0)], {(0, 0)}
+            # 'growing tree': mostly extends the newest corridor,
+            # sometimes branches off from a random earlier cell
+            while cells:
+                i = random.randrange(len(cells)) if random.random() < config.MAZE_BRANCHING else len(cells) - 1
+                r, c = cells[i]
+                options = [(d, (r + dr, c + dc)) for d, (dr, dc) in DIRS.items()
+                           if (r + dr, c + dc) in maze and (r + dr, c + dc) not in visited]
+                if options:
+                    d, nxt = random.choice(options)
+                    maze[(r, c)].add(d)
+                    maze[nxt].add(OPPOSITE[d])
+                    visited.add(nxt)
+                    cells.append(nxt)
+                else:
+                    cells.pop(i)
+            # knock out some extra walls -> loops (several possible routes)
+            walls = [((r, c), d) for (r, c) in maze for d in ("E", "S")
+                     if d not in maze[(r, c)] and (r + DIRS[d][0], c + DIRS[d][1]) in maze]
+            for (r, c), d in random.sample(walls, int(len(walls) * config.MAZE_LOOPS)):
                 maze[(r, c)].add(d)
-                maze[nxt].add(OPPOSITE[d])
-                visited.add(nxt)
-                stack.append(nxt)
-            else:
-                stack.pop()
+                maze[(r + DIRS[d][0], c + DIRS[d][1])].add(OPPOSITE[d])
+
+            shortest = MazeTest.shortest_path(maze, n)
+            if (shortest >= config.MAZE_MIN_PATH_FACTOR * 2 * (n - 1)
+                    and MazeTest.has_alternative_route(maze, n)):
+                return maze
         return maze
+
+    @staticmethod
+    def has_alternative_route(maze, n):
+        """True if the goal can still be reached after blocking some step of the shortest route."""
+        start, goal = (0, 0), (n - 1, n - 1)
+        prev, queue = {start: None}, deque([start])
+        while queue:
+            cell = queue.popleft()
+            for d in maze[cell]:
+                nxt = (cell[0] + DIRS[d][0], cell[1] + DIRS[d][1])
+                if nxt not in prev:
+                    prev[nxt] = cell
+                    queue.append(nxt)
+        route, cell = [], goal
+        while cell is not None:
+            route.append(cell)
+            cell = prev[cell]
+        for a, b in zip(route, route[1:]):
+            seen, queue = {start}, deque([start])
+            while queue:
+                cell = queue.popleft()
+                for d in maze[cell]:
+                    nxt = (cell[0] + DIRS[d][0], cell[1] + DIRS[d][1])
+                    if {cell, nxt} == {a, b} or nxt in seen:
+                        continue
+                    seen.add(nxt)
+                    queue.append(nxt)
+            if goal in seen:
+                return True
+        return False
 
     @staticmethod
     def shortest_path(maze, n):
