@@ -20,6 +20,9 @@ DEFAULT_ORDER = ["Digit span", "Corsi", "Go-NoGo", "Stroop", "Flanker", "Maze"]
 # Maze: (grid size, number of mazes) per difficulty level, easy -> hard
 MAZE_LEVELS = [(7, 1), (10, 1), (13, 1)]
 MAZE_TIME_LIMIT_S = 30
+MAZE_BRANCHING = 0.25          # 0 = long single corridors, higher = more side branches / dead ends
+MAZE_LOOPS = 0.05              # share of inner walls removed -> creates alternative routes
+MAZE_MIN_PATH_FACTOR = 1.5     # solution must be >= this x the straight-line distance
 
 # Digit span (forward): adaptive, 2 trials per length, stops after 2 errors at one length
 DIGIT_START_LEN = 3
